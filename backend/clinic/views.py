@@ -1,0 +1,70 @@
+from django.db.models import Count
+from rest_framework import generics, permissions
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Service, Appointment
+from .serializers import (
+    ServiceSerializer,
+    AppointmentSerializer,
+    AppointmentStatusSerializer,
+)
+
+
+# Public: View available clinic services
+class ServiceListAPIView(generics.ListAPIView):
+    serializer_class = ServiceSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        return Service.objects.filter(is_available=True)
+
+
+# Public: Submit an appointment request
+class AppointmentCreateAPIView(generics.CreateAPIView):
+    queryset = Appointment.objects.all()
+    serializer_class = AppointmentSerializer
+    permission_classes = [permissions.AllowAny]
+
+
+# Staff only: View all appointments
+class StaffAppointmentListAPIView(generics.ListAPIView):
+    queryset = Appointment.objects.select_related('service').all()
+    serializer_class = AppointmentSerializer
+    permission_classes = [permissions.IsAdminUser]
+
+
+# Staff only: Update appointment status
+class StaffAppointmentStatusAPIView(generics.UpdateAPIView):
+    queryset = Appointment.objects.all()
+    serializer_class = AppointmentStatusSerializer
+    permission_classes = [permissions.IsAdminUser]
+    http_method_names = ['patch', 'options', 'head']
+
+
+# Staff only: Dashboard statistics
+class StaffDashboardAPIView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def get(self, request):
+        statistics = Appointment.objects.aggregate(
+            total=Count('id'),
+        )
+
+        statistics['pending'] = Appointment.objects.filter(
+            status='PENDING'
+        ).count()
+
+        statistics['confirmed'] = Appointment.objects.filter(
+            status='CONFIRMED'
+        ).count()
+
+        statistics['rejected'] = Appointment.objects.filter(
+            status='REJECTED'
+        ).count()
+
+        statistics['cancelled'] = Appointment.objects.filter(
+            status='CANCELLED'
+        ).count()
+
+        return Response(statistics)
