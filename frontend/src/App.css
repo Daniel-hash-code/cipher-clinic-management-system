@@ -978,3 +978,50 @@
     grid-column: auto;
   }
 }
+
+.payment-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.payment-summary {
+  padding: 18px;
+  margin: 12px 0;
+  border: 1px solid #dbe5e7;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.payment-summary p {
+  margin: 8px 0;
+}
+
+.payment-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #dbe5e7;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.payment-option input {
+  width: auto;
+}
+
+.payment-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.payment-option small {
+  color: #64748b;
+}
+
+.payment-option-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
