@@ -41,3 +41,6 @@ backend/staticfiles/
 
 # Django generated files
 backend/staticfiles/
+
+# Django generated files
+backend/staticfiles/
