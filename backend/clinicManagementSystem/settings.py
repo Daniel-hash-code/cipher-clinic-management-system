@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'clinic',
     'payments',
+    'organizations.apps.OrganizationsConfig',
 ]
 
 MIDDLEWARE = [
