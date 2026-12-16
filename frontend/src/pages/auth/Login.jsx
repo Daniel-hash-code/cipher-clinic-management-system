@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { login } from '../../services/authService';
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -16,7 +17,7 @@ function Login() {
 
     try {
       await login(username, password);
-      navigate('/staff/dashboard');
+      navigate('/clinics');
     } catch {
       setError('Login failed. Check your username and password.');
     } finally {
@@ -33,6 +34,9 @@ function Login() {
       </div>
 
       <form className="form-card auth-card" onSubmit={handleSubmit}>
+        {location.state?.message && (
+          <div className="success-message">{location.state.message}</div>
+        )}
         {error && <div className="error-message">{error}</div>}
 
         <label>
@@ -53,7 +57,7 @@ function Login() {
         </button>
 
         <p className="form-note">
-          Patient registration is not yet connected to the backend.
+          Don't have an account? <Link to="/register">Create one</Link>
         </p>
         <Link to="/">Return to homepage</Link>
       </form>

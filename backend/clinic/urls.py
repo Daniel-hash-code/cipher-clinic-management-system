@@ -6,6 +6,7 @@ from .views import (
     StaffAppointmentListAPIView,
     StaffAppointmentStatusAPIView,
     StaffDashboardAPIView,
+    UserRegistrationAPIView,
 )
 
 urlpatterns = [
@@ -34,4 +35,5 @@ urlpatterns = [
         StaffDashboardAPIView.as_view(),
         name='staff-dashboard'
     ),
+    path('register/', UserRegistrationAPIView.as_view(), name='user-register'),
 ]

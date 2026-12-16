@@ -8,6 +8,9 @@ import BookAppointment from './pages/patient/BookAppointment';
 import StaffDashboard from './pages/staff/StaffDashboard';
 import StaffAppointments from './pages/staff/StaffAppointments';
 import './App.css';
+import ClinicSelection from './pages/clinics/ClinicSelection';
+import ClinicWorkspace from './pages/clinics/ClinicWorkspace';
+import Register from './pages/auth/Register';
 
 function NotFound() {
   return (
@@ -26,16 +29,13 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={
-          <main className="placeholder-page">
-            <h1>Patient Registration</h1>
-            <p>Patient registration is not yet available.</p>
-          </main>
-        } />
+        <Route path="/register" element={<Register />} />
         <Route path="/services" element={<Services />} />
         <Route path="/appointments/book" element={<BookAppointment />} />
         <Route path="/staff/dashboard" element={<StaffDashboard />} />
         <Route path="/staff/appointments" element={<StaffAppointments />} />
+         <Route path="/clinics" element={<ClinicSelection />} />
+        <Route path="/clinics/:clinicSlug" element={<ClinicWorkspace />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <Footer />

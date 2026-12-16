@@ -1,0 +1,140 @@
+
+.clinic-page {
+  max-width: 1050px;
+}
+
+.clinic-list {
+  display: grid;
+  gap: 18px;
+}
+
+.clinic-option {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 25px;
+  background: white;
+  border: 1px solid #e5eeee;
+  border-radius: 13px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.clinic-option:hover {
+  border-color: #0f766e;
+  box-shadow: 0 10px 30px rgba(24, 61, 61, 0.07);
+}
+
+.clinic-option-icon,
+.clinic-empty-icon {
+  flex-shrink: 0;
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #e7f7f3;
+  color: #0f766e;
+  font-size: 35px;
+  font-weight: 400;
+}
+
+.clinic-option-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.clinic-option-content h2 {
+  color: #244747;
+  font-size: 19px;
+  margin: 0 0 7px;
+}
+
+.clinic-option-content > p {
+  color: #748286;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.clinic-membership-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.clinic-membership-details span {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.clinic-select-button {
+  flex-shrink: 0;
+  border: 0;
+}
+
+.clinic-empty {
+  max-width: 600px;
+  margin: auto;
+  padding: 45px 30px;
+  text-align: center;
+  background: white;
+  border: 1px solid #e5eeee;
+  border-radius: 14px;
+}
+
+.clinic-empty-icon {
+  margin: 0 auto 20px;
+}
+
+.clinic-empty h2 {
+  color: #183d3d;
+  font-size: 21px;
+  margin-bottom: 12px;
+}
+
+.clinic-empty p {
+  color: #748286;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.clinic-workspace-notice {
+  margin-top: 35px;
+  padding: 25px;
+  background: #f0fdfa;
+  border: 1px solid #ccece5;
+  border-radius: 12px;
+}
+
+.clinic-workspace-notice h2 {
+  color: #0f766e;
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+.clinic-workspace-notice p {
+  color: #52636a;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+@media (max-width: 650px) {
+  .clinic-option {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 20px;
+    gap: 15px;
+  }
+
+  .clinic-option-content {
+    width: calc(100% - 75px);
+    flex: none;
+  }
+
+  .clinic-select-button {
+    width: 100%;
+  }
+}

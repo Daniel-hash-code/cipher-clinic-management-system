@@ -4,6 +4,8 @@ from .views import (
     MyClinicApplicationsAPIView,
     PlatformClinicApplicationListAPIView,
     PlatformClinicApplicationReviewAPIView,
+    MyClinicsAPIView,
+    ClinicContextAPIView,
 )
 
 
@@ -27,5 +29,15 @@ urlpatterns = [
         "platform/applications/<int:pk>/review/",
         PlatformClinicApplicationReviewAPIView.as_view(),
         name="platform-clinic-application-review",
+    ),
+    path(
+        "my-clinics/",
+        MyClinicsAPIView.as_view(),
+        name="my-clinics",
+    ),
+    path(
+        "clinics/<slug:clinic_slug>/context/",
+        ClinicContextAPIView.as_view(),
+        name="clinic-context",
     ),
 ]

@@ -2,6 +2,10 @@ from django.db.models import Count
 from rest_framework import generics, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
+from rest_framework import generics, status
+from rest_framework.response import Response
+from .serializers import UserRegistrationSerializer
 
 from .models import Service, Appointment
 from .serializers import (
@@ -68,3 +72,22 @@ class StaffDashboardAPIView(APIView):
         ).count()
 
         return Response(statistics)
+
+
+class UserRegistrationAPIView(generics.CreateAPIView):
+    serializer_class = UserRegistrationSerializer
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+
+        return Response(
+            {
+                'message': 'Account created successfully. You can now sign in.',
+                'username': user.username,
+            },
+            status=status.HTTP_201_CREATED,
+        )

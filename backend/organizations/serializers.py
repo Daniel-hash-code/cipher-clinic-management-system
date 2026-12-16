@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Clinic, ClinicApplication
+from .models import Clinic, ClinicApplication, ClinicMembership
 
 class ClinicApplicationCreateSerializer(serializers.ModelSerializer):
     """Accept a clinic onboarding application from an authenticated user."""
@@ -115,3 +115,56 @@ class ClinicApplicationReviewSerializer(serializers.Serializer):
         required=False,
         allow_blank=True,
     )
+
+class MyClinicMembershipSerializer(serializers.ModelSerializer):
+    """Return clinic details alongside the user's membership."""
+
+    clinic_id = serializers.IntegerField(source="clinic.id", read_only=True)
+    clinic_name = serializers.CharField(source="clinic.name", read_only=True)
+    clinic_slug = serializers.SlugField(source="clinic.slug", read_only=True)
+    clinic_county = serializers.CharField(source="clinic.county", read_only=True)
+    clinic_phone = serializers.CharField(source="clinic.phone", read_only=True)
+    clinic_email = serializers.EmailField(source="clinic.email", read_only=True)
+
+    class Meta:
+        model = ClinicMembership
+        fields = [
+            "id",
+            "clinic_id",
+            "clinic_name",
+            "clinic_slug",
+            "clinic_county",
+            "clinic_phone",
+            "clinic_email",
+            "role",
+            "designation",
+            "joined_at",
+        ]
+class ClinicContextSerializer(serializers.ModelSerializer):
+    """Return the selected clinic and the current user's membership."""
+
+    clinic_id = serializers.IntegerField(source="clinic.id", read_only=True)
+    clinic_name = serializers.CharField(source="clinic.name", read_only=True)
+    clinic_slug = serializers.SlugField(source="clinic.slug", read_only=True)
+    clinic_email = serializers.EmailField(source="clinic.email", read_only=True)
+    clinic_phone = serializers.CharField(source="clinic.phone", read_only=True)
+    clinic_address = serializers.CharField(source="clinic.address", read_only=True)
+    clinic_county = serializers.CharField(source="clinic.county", read_only=True)
+    clinic_website = serializers.URLField(source="clinic.website", read_only=True)
+
+    class Meta:
+        model = ClinicMembership
+        fields = [
+            "clinic_id",
+            "clinic_name",
+            "clinic_slug",
+            "clinic_email",
+            "clinic_phone",
+            "clinic_address",
+            "clinic_county",
+            "clinic_website",
+            "role",
+            "designation",
+            "status",
+            "joined_at",
+        ]

@@ -278,3 +278,173 @@ class ClinicOnboardingAPITests(APITestCase):
             status.HTTP_400_BAD_REQUEST,
         )
         self.assertEqual(ClinicApplication.objects.count(), 1)
+
+    def create_clinic_with_membership(
+        self,
+        user,
+        name="Nyeri Community Clinic",
+        slug="nyeri-community-clinic",
+        role=ClinicMembership.Role.DOCTOR,
+        membership_status=ClinicMembership.Status.ACTIVE,
+        clinic_status=Clinic.Status.ACTIVE,
+    ):
+        clinic = Clinic.objects.create(
+            name=name,
+            slug=slug,
+            email=f"{slug}@example.com",
+            phone="+254700000001",
+            address="Nyeri, Kenya",
+            county="Nyeri",
+            status=clinic_status,
+        )
+
+        membership = ClinicMembership.objects.create(
+            user=user,
+            clinic=clinic,
+            role=role,
+            designation="Healthcare Professional",
+            status=membership_status,
+        )
+
+        return clinic, membership
+
+    def test_authenticated_user_can_list_active_clinics(self):
+        clinic, membership = self.create_clinic_with_membership(
+            self.applicant
+        )
+
+        self.client.force_authenticate(user=self.applicant)
+
+        response = self.client.get(reverse("my-clinics"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["clinic_id"], clinic.id)
+        self.assertEqual(response.data[0]["clinic_slug"], clinic.slug)
+        self.assertEqual(response.data[0]["role"], membership.role)
+
+    def test_user_only_sees_their_own_active_clinics(self):
+        self.create_clinic_with_membership(
+            self.applicant,
+            name="Applicant Clinic",
+            slug="applicant-clinic",
+        )
+
+        self.create_clinic_with_membership(
+            self.other_user,
+            name="Other Clinic",
+            slug="other-clinic",
+        )
+
+        self.client.force_authenticate(user=self.applicant)
+
+        response = self.client.get(reverse("my-clinics"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(
+            response.data[0]["clinic_slug"],
+            "applicant-clinic",
+        )
+
+    def test_clinic_list_excludes_inactive_memberships(self):
+        self.create_clinic_with_membership(
+            self.applicant,
+            membership_status=ClinicMembership.Status.SUSPENDED,
+        )
+
+        self.client.force_authenticate(user=self.applicant)
+
+        response = self.client.get(reverse("my-clinics"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 0)
+
+    def test_clinic_list_excludes_suspended_clinics(self):
+        self.create_clinic_with_membership(
+            self.applicant,
+            clinic_status=Clinic.Status.SUSPENDED,
+        )
+
+        self.client.force_authenticate(user=self.applicant)
+
+        response = self.client.get(reverse("my-clinics"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 0)
+
+    def test_anonymous_user_cannot_list_clinics(self):
+        response = self.client.get(reverse("my-clinics"))
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+    def test_member_can_access_their_clinic_context(self):
+        clinic, membership = self.create_clinic_with_membership(
+            self.applicant,
+            role=ClinicMembership.Role.CLINIC_ADMIN,
+        )
+
+        self.client.force_authenticate(user=self.applicant)
+
+        response = self.client.get(
+            reverse(
+                "clinic-context",
+                kwargs={"clinic_slug": clinic.slug},
+            )
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["clinic_id"], clinic.id)
+        self.assertEqual(response.data["clinic_name"], clinic.name)
+        self.assertEqual(response.data["role"], membership.role)
+
+    def test_user_cannot_access_another_users_clinic_context(self):
+        clinic, _ = self.create_clinic_with_membership(self.other_user)
+
+        self.client.force_authenticate(user=self.applicant)
+
+        response = self.client.get(
+            reverse(
+                "clinic-context",
+                kwargs={"clinic_slug": clinic.slug},
+            )
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_suspended_membership_cannot_access_clinic_context(self):
+        clinic, _ = self.create_clinic_with_membership(
+            self.applicant,
+            membership_status=ClinicMembership.Status.SUSPENDED,
+        )
+
+        self.client.force_authenticate(user=self.applicant)
+
+        response = self.client.get(
+            reverse(
+                "clinic-context",
+                kwargs={"clinic_slug": clinic.slug},
+            )
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_suspended_clinic_cannot_be_accessed(self):
+        clinic, _ = self.create_clinic_with_membership(
+            self.applicant,
+            clinic_status=Clinic.Status.SUSPENDED,
+        )
+
+        self.client.force_authenticate(user=self.applicant)
+
+        response = self.client.get(
+            reverse(
+                "clinic-context",
+                kwargs={"clinic_slug": clinic.slug},
+            )
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)

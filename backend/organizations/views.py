@@ -8,11 +8,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Clinic, ClinicApplication, ClinicMembership
-from .permissions import IsPlatformAdmin
+from .permissions import IsPlatformAdmin, HasActiveClinicMembership
 from .serializers import (
     ClinicApplicationCreateSerializer,
     ClinicApplicationReadSerializer,
     ClinicApplicationReviewSerializer,
+    MyClinicMembershipSerializer,
+    ClinicContextSerializer,
 )
 
 
@@ -182,3 +184,34 @@ class PlatformClinicApplicationReviewAPIView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+class MyClinicsAPIView(generics.ListAPIView):
+    """List all active clinics the authenticated user belongs to."""
+
+    serializer_class = MyClinicMembershipSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            ClinicMembership.objects
+            .filter(
+                user=self.request.user,
+                status=ClinicMembership.Status.ACTIVE,
+                clinic__status=Clinic.Status.ACTIVE,
+            )
+            .select_related("clinic")
+            .order_by("clinic__name")
+        )
+
+
+class ClinicContextAPIView(APIView):
+    """Return the selected clinic and the user's active membership."""
+
+    permission_classes = [permissions.IsAuthenticated, HasActiveClinicMembership]
+
+    def get(self, request, clinic_slug):
+        membership = request.clinic_membership
+
+        serializer = ClinicContextSerializer(membership)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)

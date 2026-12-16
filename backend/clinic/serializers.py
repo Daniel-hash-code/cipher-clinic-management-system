@@ -3,6 +3,48 @@ from django.utils import timezone
 
 from .models import Service, Appointment
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from rest_framework import serializers
+
+User = get_user_model()
+
+
+class UserRegistrationSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(
+        write_only=True,
+        validators=[validate_password],
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            'username',
+            'first_name',
+            'last_name',
+            'email',
+            'password',
+        ]
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError(
+                "An account with this email already exists."
+            )
+
+        return value
+
+    def create(self, validated_data):
+        password = validated_data.pop('password')
+        return User.objects.create_user(
+            password=password,
+            is_staff=False,
+            is_superuser=False,
+            **validated_data,
+        )
+
 
 class ServiceSerializer(serializers.ModelSerializer):
     class Meta:
@@ -49,11 +91,28 @@ class AppointmentSerializer(serializers.ModelSerializer):
         return value
 
     def validate_service(self, value):
+        clinic = self.context.get('clinic')
         if not value.is_available:
             raise serializers.ValidationError(
                 "This service is currently unavailable."
             )
+
+        if clinic and value.clinic_id != clinic.id:
+            raise serializers.ValidationError(
+                "This service does not belong to the selected clinic."
+            )
         return value
+
+    def create(self, validated_data):
+        clinic = self.context.get('clinic')
+
+        if clinic is None:
+            raise serializers.ValidationError(
+                "A clinic must be selected before booking."
+            )
+
+        validated_data['clinic'] = clinic
+        return super().create(validated_data)
 
 
 class AppointmentStatusSerializer(serializers.ModelSerializer):
