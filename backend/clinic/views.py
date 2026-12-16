@@ -19,6 +19,7 @@ from .serializers import (
 class ServiceListAPIView(generics.ListAPIView):
     serializer_class = ServiceSerializer
     permission_classes = [permissions.AllowAny]
+    authentication_classes = []
 
     def get_queryset(self):
         return Service.objects.filter(is_available=True)

@@ -87,7 +87,8 @@
 }
 
 .btn-primary:hover {
-  background: #115e59;
+  background-color: #115e59;
+  color: white;
 }
 
 .btn-outline {
@@ -331,6 +332,11 @@
   font-weight: 700;
   text-decoration: none;
   margin-top: 12px;
+}
+
+.service-card a.btn-primary,
+.service-card a.btn-primary:hover {
+  color: #ffffff;
 }
 
 .section-action {
