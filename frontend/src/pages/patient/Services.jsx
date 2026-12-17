@@ -43,12 +43,18 @@ function Services() {
                 {service.price != null ? `KSh ${service.price}` : 'Contact clinic'}
               </strong>
             </div>
-            <Link
-              to={`/appointments/book?service=${service.id}`}
-              className="btn btn-primary"
-            >
-              Book this service
-            </Link>
+            {service.clinic ? (
+              <Link
+                to={`/appointments/book?clinic=${service.clinic}&service=${service.id}`}
+                className="btn btn-primary"
+              >
+                Book this service
+              </Link>
+            ) : (
+              <p className="notice">
+                Clinic assignment is required before booking this service.
+              </p>
+            )}
           </article>
         ))}
       </div>

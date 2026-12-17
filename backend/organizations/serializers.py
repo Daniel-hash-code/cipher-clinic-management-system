@@ -1,6 +1,15 @@
 from rest_framework import serializers
 from .models import Clinic, ClinicApplication, ClinicMembership
 
+
+class ClinicDirectorySerializer(serializers.ModelSerializer):
+    """Return public details needed to choose a clinic for booking."""
+
+    class Meta:
+        model = Clinic
+        fields = ["id", "name"]
+
+
 class ClinicApplicationCreateSerializer(serializers.ModelSerializer):
     """Accept a clinic onboarding application from an authenticated user."""
 

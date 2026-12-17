@@ -1,11 +1,11 @@
 from rest_framework import serializers
 from django.utils import timezone
 
+from organizations.models import Clinic
 from .models import Service, Appointment
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
-from rest_framework import serializers
 
 User = get_user_model()
 
@@ -51,12 +51,14 @@ class ServiceSerializer(serializers.ModelSerializer):
         model = Service
         fields = [
             'id',
+            'clinic',
             'name',
             'description',
             'duration_minutes',
             'price',
             'is_available',
         ]
+        read_only_fields = ['clinic']
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
@@ -69,6 +71,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
         model = Appointment
         fields = [
             'id',
+            'clinic',
             'patient_name',
             'patient_email',
             'patient_phone',
@@ -83,6 +86,10 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
         read_only_fields = ['id', 'status', 'created_at']
 
+    clinic = serializers.PrimaryKeyRelatedField(
+        queryset=Clinic.objects.filter(status=Clinic.Status.ACTIVE),
+    )
+
     def validate_appointment_date(self, value):
         if value < timezone.localdate():
             raise serializers.ValidationError(
@@ -91,28 +98,26 @@ class AppointmentSerializer(serializers.ModelSerializer):
         return value
 
     def validate_service(self, value):
-        clinic = self.context.get('clinic')
         if not value.is_available:
             raise serializers.ValidationError(
                 "This service is currently unavailable."
             )
 
-        if clinic and value.clinic_id != clinic.id:
-            raise serializers.ValidationError(
-                "This service does not belong to the selected clinic."
-            )
         return value
 
-    def create(self, validated_data):
-        clinic = self.context.get('clinic')
+    def validate(self, attrs):
+        clinic = attrs.get('clinic')
+        service = attrs.get('service')
 
-        if clinic is None:
+        if clinic and service and service.clinic_id != clinic.id:
             raise serializers.ValidationError(
-                "A clinic must be selected before booking."
+                {
+                    'service': (
+                        "This service does not belong to the selected clinic."
+                    )
+                }
             )
-
-        validated_data['clinic'] = clinic
-        return super().create(validated_data)
+        return attrs
 
 
 class AppointmentStatusSerializer(serializers.ModelSerializer):

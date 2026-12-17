@@ -5,8 +5,12 @@ import api from '../../services/api';
 function BookAppointment() {
   const [searchParams] = useSearchParams();
 
+  const [clinics, setClinics] = useState([]);
+  const [clinicLoading, setClinicLoading] = useState(true);
   const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [serviceLoading, setServiceLoading] = useState(
+    Boolean(searchParams.get('clinic'))
+  );
   const [submitting, setSubmitting] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
 
@@ -21,6 +25,7 @@ function BookAppointment() {
   const [paymentMessage, setPaymentMessage] = useState('');
 
   const [form, setForm] = useState({
+    clinic: searchParams.get('clinic') || '',
     patient_name: '',
     patient_email: '',
     patient_phone: '',
@@ -35,14 +40,39 @@ function BookAppointment() {
   );
 
   useEffect(() => {
-    api.get('services/')
+    api.get('organizations/clinics/')
       .then((response) => {
+        const data = response.data;
+        setClinics(Array.isArray(data) ? data : data.results || []);
+      })
+      .catch(() => setError('Unable to load available clinics.'))
+      .finally(() => setClinicLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (!form.clinic) {
+      return undefined;
+    }
+
+    let active = true;
+
+    api.get('services/', { params: { clinic: form.clinic } })
+      .then((response) => {
+        if (!active) return;
         const data = response.data;
         setServices(Array.isArray(data) ? data : data.results || []);
       })
-      .catch(() => setError('Unable to load available services.'))
-      .finally(() => setLoading(false));
-  }, []);
+      .catch(() => {
+        if (active) setError('Unable to load services for this clinic.');
+      })
+      .finally(() => {
+        if (active) setServiceLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [form.clinic]);
 
   // Check M-Pesa payment status after an STK Push is initiated.
   useEffect(() => {
@@ -72,7 +102,7 @@ function BookAppointment() {
         if (status === 'SUCCESS') {
           setPaymentMessage(
             `Payment received successfully. Receipt: ${
-              response.data.mpesa_receipt_number || 'Confirmed'
+              response.data.receipt_number || 'Confirmed'
             }`
           );
         } else if (status === 'FAILED') {
@@ -113,9 +143,16 @@ function BookAppointment() {
   const handleChange = (event) => {
     const { name, value } = event.target;
 
+    if (name === 'clinic') {
+      setServices([]);
+      setServiceLoading(Boolean(value));
+      setError('');
+    }
+
     setForm((previous) => ({
       ...previous,
       [name]: value,
+      ...(name === 'clinic' ? { service: '' } : {}),
     }));
   };
 
@@ -129,6 +166,7 @@ function BookAppointment() {
     try {
       const response = await api.post('appointments/', {
         ...form,
+        clinic: Number(form.clinic),
         service: Number(form.service),
       });
 
@@ -173,10 +211,10 @@ function BookAppointment() {
         phone_number: paymentPhone,
       });
 
-      setPaymentPublicId(response.data.public_id);
+      setPaymentPublicId(response.data.payment_id);
       setPaymentStatus(response.data.status || 'PENDING');
       setPaymentMessage(
-        response.data.customer_message ||
+        response.data.message ||
         'M-Pesa payment request sent. Check your phone and enter your M-Pesa PIN.'
       );
     } catch (err) {
@@ -193,6 +231,8 @@ function BookAppointment() {
   };
 
   const resetBooking = () => {
+    setServices([]);
+    setServiceLoading(false);
     setAppointment(null);
     setPaymentPublicId('');
     setPaymentStatus('');
@@ -201,6 +241,7 @@ function BookAppointment() {
     setError('');
 
     setForm({
+      clinic: '',
       patient_name: '',
       patient_email: '',
       patient_phone: '',
@@ -232,6 +273,26 @@ function BookAppointment() {
       {!appointment ? (
         <form className="form-card" onSubmit={handleSubmit}>
           <div className="form-grid">
+            <label>
+              Clinic
+              <select
+                name="clinic"
+                value={form.clinic}
+                onChange={handleChange}
+                required
+                disabled={clinicLoading}
+              >
+                <option value="">
+                  {clinicLoading ? 'Loading clinics...' : 'Select a clinic'}
+                </option>
+                {clinics.map((clinic) => (
+                  <option key={clinic.id} value={clinic.id}>
+                    {clinic.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <label>
               Full name
               <input
@@ -272,9 +333,15 @@ function BookAppointment() {
                 value={form.service}
                 onChange={handleChange}
                 required
-                disabled={loading}
+                disabled={!form.clinic || serviceLoading}
               >
-                <option value="">Select a service</option>
+                <option value="">
+                  {serviceLoading
+                    ? 'Loading services...'
+                    : form.clinic
+                      ? 'Select a service'
+                      : 'Select a clinic first'}
+                </option>
                 {services.map((service) => (
                   <option key={service.id} value={service.id}>
                     {service.name}
@@ -330,7 +397,7 @@ function BookAppointment() {
 
           <button
             className="btn btn-primary form-submit"
-            disabled={submitting || loading}
+            disabled={submitting || clinicLoading || serviceLoading}
           >
             {submitting ? 'Submitting...' : 'Submit Appointment Request'}
           </button>

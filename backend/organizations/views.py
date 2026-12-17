@@ -15,7 +15,19 @@ from .serializers import (
     ClinicApplicationReviewSerializer,
     MyClinicMembershipSerializer,
     ClinicContextSerializer,
+    ClinicDirectorySerializer,
 )
+
+
+class ClinicDirectoryAPIView(generics.ListAPIView):
+    """List active clinics available for patient appointment booking."""
+
+    serializer_class = ClinicDirectorySerializer
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get_queryset(self):
+        return Clinic.objects.filter(status=Clinic.Status.ACTIVE)
 
 
 class ClinicApplicationCreateAPIView(generics.CreateAPIView):

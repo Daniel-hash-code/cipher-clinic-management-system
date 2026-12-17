@@ -6,10 +6,16 @@ from .views import (
     PlatformClinicApplicationReviewAPIView,
     MyClinicsAPIView,
     ClinicContextAPIView,
+    ClinicDirectoryAPIView,
 )
 
 
 urlpatterns = [
+    path(
+        "clinics/",
+        ClinicDirectoryAPIView.as_view(),
+        name="clinic-directory",
+    ),
     path(
         "applications/",
         ClinicApplicationCreateAPIView.as_view(),

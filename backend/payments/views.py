@@ -35,6 +35,7 @@ def payment_response(payment):
 
 class MpesaSTKPushAPIView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         appointment_id = request.data.get("appointment_id")
@@ -264,6 +265,7 @@ class MpesaCallbackAPIView(APIView):
 
 class PaymentStatusAPIView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, public_id):
         payment = get_object_or_404(

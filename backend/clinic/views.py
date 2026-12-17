@@ -1,17 +1,15 @@
 from django.db.models import Count
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny
-from rest_framework import generics, status
-from rest_framework.response import Response
-from .serializers import UserRegistrationSerializer
 
+from organizations.models import Clinic
 from .models import Service, Appointment
 from .serializers import (
     ServiceSerializer,
     AppointmentSerializer,
     AppointmentStatusSerializer,
+    UserRegistrationSerializer,
 )
 
 
@@ -22,7 +20,19 @@ class ServiceListAPIView(generics.ListAPIView):
     authentication_classes = []
 
     def get_queryset(self):
-        return Service.objects.filter(is_available=True)
+        services = Service.objects.filter(is_available=True)
+        clinic_id = self.request.query_params.get('clinic')
+
+        if clinic_id is not None:
+            clinic_id = serializers.IntegerField(min_value=1).run_validation(
+                clinic_id
+            )
+            services = services.filter(
+                clinic_id=clinic_id,
+                clinic__status=Clinic.Status.ACTIVE,
+            )
+
+        return services
 
 
 # Public: Submit an appointment request
@@ -30,6 +40,7 @@ class AppointmentCreateAPIView(generics.CreateAPIView):
     queryset = Appointment.objects.all()
     serializer_class = AppointmentSerializer
     permission_classes = [permissions.AllowAny]
+    authentication_classes = []
 
 
 # Staff only: View all appointments
@@ -77,7 +88,7 @@ class StaffDashboardAPIView(APIView):
 
 class UserRegistrationAPIView(generics.CreateAPIView):
     serializer_class = UserRegistrationSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [permissions.AllowAny]
     authentication_classes = []
 
     def create(self, request, *args, **kwargs):

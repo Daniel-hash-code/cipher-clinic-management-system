@@ -228,6 +228,31 @@ class ClinicOnboardingAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(Clinic.objects.count(), 0)
 
+    def test_anonymous_users_can_list_active_clinics_only(self):
+        active_clinic = Clinic.objects.create(
+            name="Nyeri Community Clinic",
+            slug="nyeri-community-clinic",
+            email="nyeri@example.com",
+            phone="+254700000001",
+            address="Nyeri, Kenya",
+        )
+        Clinic.objects.create(
+            name="Suspended Clinic",
+            slug="suspended-clinic",
+            email="suspended@example.com",
+            phone="+254700000002",
+            address="Nakuru, Kenya",
+            status=Clinic.Status.SUSPENDED,
+        )
+
+        response = self.client.get(reverse("clinic-directory"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data,
+            [{"id": active_clinic.id, "name": active_clinic.name}],
+        )
+
     def test_already_reviewed_application_cannot_be_approved_again(self):
         application = self.create_application()
 
